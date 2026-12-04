@@ -1,5 +1,5 @@
 {
-  "name": "review-validate-fix",
+  "name": "winnow",
   "description": "Judges code-review findings pasted from a separate session: checks each against the real code, gives a verdict (apply, reject, skip, ask) with evidence, then fixes only the findings worth fixing.",
   "version": "1.0.0",
   "author": {

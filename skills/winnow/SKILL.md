@@ -1,9 +1,9 @@
 ---
-name: review-validate-fix
+name: winnow
 description: Use when findings from a separate review session (for example /code-review run in a fresh session) are pasted into the session that wrote the code, and the user wants them checked, validated, or applied. Also use when the user says "review these findings", "which of these are valid", or "apply the good ones".
 ---
 
-# Review, Validate, Fix
+# Winnow
 
 A reviewer in a fresh session has no context. It reads the diff and guesses. Some findings are right. Some are wrong, already handled, or not worth the churn. You wrote the code and you hold the context. Judge each finding, then fix only the ones that earn a fix.
 

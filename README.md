@@ -12,7 +12,7 @@ Install the marketplace once, then install whichever skills you want:
 /plugin install dont-lie@yaroslav-skills
 /plugin install humanizer@yaroslav-skills
 /plugin install crafting-presentations@yaroslav-skills
-/plugin install review-validate-fix@yaroslav-skills
+/plugin install winnow@yaroslav-skills
 ```
 
 ## context-budget-statusline
@@ -53,11 +53,11 @@ Works for any presentation tool (Keynote, PowerPoint, Google Slides, Marp/reveal
 
 Details: [`skills/crafting-presentations/SKILL.md`](skills/crafting-presentations/SKILL.md).
 
-## review-validate-fix
+## winnow
 
-For the two-session review flow: run `/code-review` in a fresh session, paste the findings into the session that wrote the code, then run `/review-validate-fix`. It checks each finding against the real code, gives a verdict (APPLY, REJECT, SKIP, ASK) with evidence, shows the table, and fixes only the findings worth fixing. Not yet pressure-tested with subagents.
+For the two-session review flow: run `/code-review` in a fresh session, paste the findings into the session that wrote the code, then run `/winnow`. It checks each finding against the real code, gives a verdict (APPLY, REJECT, SKIP, ASK) with evidence, shows the table, and fixes only the findings worth fixing. Not yet pressure-tested with subagents.
 
-Details: [`skills/review-validate-fix/SKILL.md`](skills/review-validate-fix/SKILL.md).
+Details: [`skills/winnow/SKILL.md`](skills/winnow/SKILL.md).
 
 ## Commit convention
 
