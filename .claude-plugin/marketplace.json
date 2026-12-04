@@ -62,8 +62,8 @@
       ]
     },
     {
-      "name": "vet-and-fix",
-      "source": "./skills/vet-and-fix",
+      "name": "review-validate-fix",
+      "source": "./skills/review-validate-fix",
       "description": "Judges code-review findings pasted from a separate session: checks each against the real code, gives a verdict (apply, reject, skip, ask) with evidence, then fixes only the findings worth fixing.",
       "author": {
         "name": "Yaroslav Matushevych"
