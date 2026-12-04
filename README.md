@@ -12,6 +12,7 @@ Install the marketplace once, then install whichever skills you want:
 /plugin install dont-lie@yaroslav-skills
 /plugin install humanizer@yaroslav-skills
 /plugin install crafting-presentations@yaroslav-skills
+/plugin install adjudicate@yaroslav-skills
 ```
 
 ## context-budget-statusline
@@ -51,6 +52,12 @@ Details: [`skills/humanizer/SKILL.md`](skills/humanizer/SKILL.md).
 Works for any presentation tool (Keynote, PowerPoint, Google Slides, Marp/reveal.js, Beamer, or code): minimal on-slide text (a number, a phrase, a comparison), everything else (story, caveats, transitions) in speaker notes. Relative type scale, color pattern, paced reveals, and meme guidance, with one worked React/Tailwind/Framer Motion example for anyone building a deck as code. Calls for `humanizer` on all new copy before shipping.
 
 Details: [`skills/crafting-presentations/SKILL.md`](skills/crafting-presentations/SKILL.md).
+
+## adjudicate
+
+For the two-session review flow: run `/code-review` in a fresh session, paste the findings into the session that wrote the code, then run `/adjudicate`. It checks each finding against the real code, gives a verdict (APPLY, REJECT, SKIP, ASK) with evidence, shows the table, and fixes only the findings worth fixing. Not yet pressure-tested with subagents.
+
+Details: [`skills/adjudicate/SKILL.md`](skills/adjudicate/SKILL.md).
 
 ## Commit convention
 

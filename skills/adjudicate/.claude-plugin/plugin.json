@@ -1,0 +1,12 @@
+{
+  "name": "adjudicate",
+  "description": "Judges code-review findings pasted from a separate session: checks each against the real code, gives a verdict (apply, reject, skip, ask) with evidence, then fixes only the findings worth fixing.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Yaroslav Matushevych",
+    "url": "https://github.com/YaroslavMatushevych"
+  },
+  "homepage": "https://github.com/YaroslavMatushevych/claude-code-skills",
+  "repository": "https://github.com/YaroslavMatushevych/claude-code-skills",
+  "license": "MIT"
+}
