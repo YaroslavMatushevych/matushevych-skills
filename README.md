@@ -1,18 +1,18 @@
-# claude-code-skills
+# matushevych-skills
 
 Personal collection of [Claude Code](https://claude.com/claude-code) plugins/skills. I use these myself; sharing in case they're useful to you too.
 
 Install the marketplace once, then install whichever skills you want:
 
 ```
-/plugin marketplace add YaroslavMatushevych/claude-code-skills
-/plugin install context-budget-statusline@yaroslav-skills
-/plugin install committing-with-intent@yaroslav-skills
-/plugin install drafting-pr-descriptions@yaroslav-skills
-/plugin install dont-lie@yaroslav-skills
-/plugin install humanizer@yaroslav-skills
-/plugin install crafting-presentations@yaroslav-skills
-/plugin install second-look@yaroslav-skills
+/plugin marketplace add YaroslavMatushevych/matushevych-skills
+/plugin install context-budget-statusline@matushevych-skills
+/plugin install committing-with-intent@matushevych-skills
+/plugin install drafting-pr-descriptions@matushevych-skills
+/plugin install dont-lie@matushevych-skills
+/plugin install humanizer@matushevych-skills
+/plugin install crafting-presentations@matushevych-skills
+/plugin install second-look@matushevych-skills
 ```
 
 ## context-budget-statusline

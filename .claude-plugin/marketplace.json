@@ -1,6 +1,6 @@
 {
-  "name": "yaroslav-skills",
-  "description": "Personal collection of Claude Code skills: honest commits and PR descriptions, a token-budget statusline, a fact-checking discipline skill, presentation craft, and an AI-writing-tell humanizer.",
+  "name": "matushevych-skills",
+  "description": "Matushevych's Claude Code skills: PR review and fix loop, honest commits and PR descriptions, a fact-checking discipline skill, presentation craft, an AI-writing-tell humanizer, and a token-budget statusline.",
   "owner": {
     "name": "Yaroslav Matushevych",
     "url": "https://github.com/YaroslavMatushevych"
