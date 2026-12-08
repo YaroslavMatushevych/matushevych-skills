@@ -53,7 +53,7 @@ Never re-raise a finding that already has a REJECT or SKIP verdict. Carry the ve
 |---|---|---|
 | APPLY | The problem is real and the fix is worth its cost | Fix it |
 | REJECT | The reviewer is wrong. The code already handles it, or the scenario cannot happen | Do nothing. Give the proof |
-| SKIP | The point is true but not worth doing: style taste, tiny gain, large churn, out of scope | Do nothing. Say why. For churn, name the files and lines |
+| SKIP | The point is true but not worth doing, for one of four named reasons: style only, outside the diff, a new feature (out of scope), or the fix costs more than it gains | Do nothing. Start the reason with the named reason. For churn, name the files and lines |
 | ASK | There are two or more sensible designs, no clear default, and the choice is hard to undo or visible to users | Do not stop. Leave it unchanged and list it in the final report with options and a recommendation |
 
 Give each finding one verdict. If a finding has parts that need different verdicts, split it into F5a and F5b. Do not invent labels such as "partial".
@@ -62,17 +62,19 @@ A verdict needs evidence. "Looks fine" is not evidence. Quote the line (`file:li
 
 ## Report format
 
-```
-Round 1  (path: code-review, level: high)
-F1  APPLY   src/cart.ts:42   Null total crashes checkout. Confirmed: test fails with undefined.
-F2  REJECT  src/api.ts:88    Reviewer says input is unchecked. Validated at src/api.ts:61.
-F3  SKIP    src/utils.ts:12  Rename is valid but touches 14 files. No bug.
-F4  ASK     src/auth.ts:30   Fix changes the session timeout. Your call.
-Round 1: 1 APPLY, 1 REJECT, 1 SKIP, 1 ASK
+Print each round's verdicts as a markdown table. Do not use a code block. A code block keeps long reasons on one line, and they wrap and break the columns.
 
-Round 2  (fix diff only)
-R2-F1  APPLY  src/cart.ts:45  Fix for F1 returns 0 for a missing total. Should throw. Confirmed by test.
-Round 2: 1 APPLY, 0 REJECT, 0 SKIP, 0 ASK
+```
+Round 1 (path: code-review, level: high)
+
+| ID | Verdict | Where | Why |
+|---|---|---|---|
+| F1 | APPLY | src/cart.ts:42 | A null total crashes checkout, and a test fails with undefined. |
+| F2 | REJECT | src/api.ts:88 | The reviewer says the input is unchecked, but it is validated at src/api.ts:61. |
+| F3 | SKIP | src/utils.ts:12 | Style only: the rename is valid but touches 14 files and fixes no bug. |
+| F4 | ASK | src/auth.ts:30 | The fix changes the session timeout, so the choice is yours. |
+
+Round 1: 1 APPLY, 1 REJECT, 1 SKIP, 1 ASK
 ```
 
 Each Round line must match the rows of its own table.
@@ -93,51 +95,57 @@ The status code is not checked. The regex does not handle CDATA. I could not fet
 
 After, as two rows:
 ```
-F7a  APPLY  fetcher.py:23  The request never checks the HTTP status, so a 404 or 500 returns no stories and logs nothing. Added raise_for_status().
-F7b  APPLY  fetcher.py:40  The title regex skips CDATA, so such titles would arrive as raw markup. The feed host gave no reply from this machine, so the format is unverified, but the fix is harmless.
+| F7a | APPLY | fetcher.py:23 | The request never checks the HTTP status, so a 404 or 500 returns no stories and logs nothing. I added raise_for_status(). |
+| F7b | APPLY | fetcher.py:40 | The title regex skips CDATA, so such titles would arrive as raw markup. The feed host gave no reply from this machine, so the format is unverified, but the fix is harmless. |
 ```
 
 ## Final report
 
-After the last round, print one final list of every finding from every round, with its outcome. Then the lists below it, only if they have items.
+After the last round, print the final report as markdown, not as a code block. Start with one plain sentence: how many findings were fixed out of the total, and how many need the user. Then one table for each outcome. Leave out an empty one.
 
 ```
-FIXED (3)
-F1     APPLY   src/cart.ts:42   Null total crashes checkout.
-F5     APPLY   src/cart.ts:60   Total ignores the discount.
-R2-F1  APPLY   src/cart.ts:45   Fix for F1 returned 0 for a missing total.
+Fixed 2 of 5 findings. 1 needs your decision.
 
-NO CHANGE (2)
-F2     REJECT  src/api.ts:88    Validated at src/api.ts:61.
-F3     SKIP    src/utils.ts:12  Rename touches 14 files.
+### Fixed (2)
+| ID | Verdict | Where | What was wrong, and what changed |
+|---|---|---|---|
+| F1 | APPLY | src/cart.ts:42 | A null total crashed checkout, so I added a null check. |
+| R2-F1 | APPLY | src/cart.ts:45 | The fix for F1 returned 0 for a missing total and hid the error, so it now throws. |
 
-STILL OPEN (2)
-F4     ASK     src/auth.ts:30   Needs your decision: session timeout change.
-R3-F1  APPLY   src/cart.ts:50   Not fixed: round limit reached.
+### No change (2)
+| ID | Verdict | Where | Why nothing changed |
+|---|---|---|---|
+| F2 | REJECT | src/api.ts:88 | The input is already validated at src/api.ts:61. |
+| F3 | SKIP | src/utils.ts:12 | Style only: the rename touches 14 files and fixes no bug. |
 
-Verdicts: 4 APPLY, 1 REJECT, 1 SKIP, 1 ASK
-Outcome: 3 fixed, 2 no change, 2 open. 3 rounds. Tests: 14 passed.
+### Still open (1)
+| ID | Verdict | Where | Why it is open |
+|---|---|---|---|
+| F4 | ASK | src/auth.ts:30 | The fix changes the session timeout, so it needs your decision. |
 
-Needs your decision (the run did not wait for it)
-F4  A: keep the 30 minute timeout. B: raise it to 60. Recommended: A, because B changes login behavior for every user.
+**Verdicts:** 2 APPLY, 1 REJECT, 1 SKIP, 1 ASK. **Outcome:** 2 fixed, 2 no change, 1 open. 3 rounds. Tests: 14 passed.
 
-Not applied (round limit)
-R3-F1  In src/cart.ts:50, change `return 0` to `throw`, because callers now handle the error. Run /second-look again to continue.
+**Needs your decision** (the run did not wait for it)
+- F4: A, keep the 30 minute timeout. B, raise it to 60. Recommended: A, because B changes login behavior for every user.
 
-Suggestions (out of scope, not done)
-F9  Add a retry for the Telegram call. Recommended: a simple retry with backoff, in one function.
+**Not applied (round limit)**
+- R3-F1: In src/cart.ts:50, change `return 0` to `throw`, because callers now handle the error. Run /second-look again to continue.
 
-Unverified
-F7  Could not reach the feed host from this machine. Check it yourself.
+**Suggestions (out of scope, not done)**
+- Security first, then the rest. Add a retry for the Telegram call, with a simple backoff in one function.
+
+**Unverified**
+- F7: I could not reach the feed host from this machine. Check it yourself.
 ```
 
-Group the final list by outcome, with the count in each group header. FIXED holds APPLY rows that are done. NO CHANGE holds REJECT and SKIP rows. STILL OPEN holds ASK rows and APPLY rows that were not applied. Leave out an empty group. Each row keeps its verdict word, so the reader sees both the decision and the outcome. Details for STILL OPEN rows go in the lists below. Every count must match the rows. N-findings count too, and the totals cover all rounds. Print the final test result on the Outcome line.
+FIXED holds APPLY rows that are done. NO CHANGE holds REJECT and SKIP rows. STILL OPEN holds ASK rows and APPLY rows that were not applied. Each row keeps its verdict word, so the reader sees both the decision and the outcome. Every count must match the rows. N-findings count too, and the counts cover all rounds. Print the final test result on the Outcome line. List security gaps first under Suggestions.
 
 ## Rules for fair judgment
 
 - Start from doubt. A finding is a claim, not a fact. Treat it like a bug report from a stranger.
 - Do not agree to look polite. Do not reject to protect your own code. Both are failures.
 - Check that the reviewer saw the full picture. Many wrong findings come from a missing file or a missing caller.
+- A SKIP needs a real reason. "Outside the diff" is valid only for lines the diff did not change. A changed line is never old code. "The author chose it" is not a reason. Before the final report, re-read every SKIP. If the code is in the diff and the problem is real, change it to APPLY.
 - Judge the cost of the fix as well as the truth of the finding. A true finding with a bad cost-to-gain ratio is SKIP.
 - Fix the finding fully and no more. Do not refactor unrelated code.
 - If two findings conflict, say so. Do not apply both.
