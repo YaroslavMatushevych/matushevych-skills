@@ -1,7 +1,7 @@
 {
   "name": "second-look",
   "description": "Reviews a PR, branch, or diff in a fresh-context subagent (uses code-review if available, otherwise a deep fallback review), judges every finding with evidence (apply, reject, skip, ask), fixes only the ones worth fixing, then re-reviews the fixes for up to 3 rounds. Also accepts findings pasted from a separate review session. Triggers on \"second look\", \"review and fix\", \"review then validate\".",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": {
     "name": "Yaroslav Matushevych",
     "url": "https://github.com/YaroslavMatushevych"

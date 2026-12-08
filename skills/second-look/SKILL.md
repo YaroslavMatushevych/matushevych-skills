@@ -16,7 +16,7 @@ This skill has two entry modes. Both end in the same judge-fix-recheck loop.
 
 ## Step 0: Get findings (Review mode only)
 
-Fix the target first: a PR number, a branch, or the current working-tree diff. Read the diff yourself so you know the size.
+Decide the target first: a PR number or URL, a branch, or the current working-tree diff. For a PR, get the diff with `gh pr diff <number or URL>`. Before you apply any fix, check that the working tree is on the PR branch. If it is not, ask the user before you run `gh pr checkout`. Read the diff yourself so you know the size.
 
 Run the review in a **fresh-context subagent** (Agent tool). Do not review in this session. You wrote the code, so you are anchored on it. A subagent with no history reads the diff the way a stranger does.
 
@@ -29,7 +29,7 @@ Run the review in a **fresh-context subagent** (Agent tool). Do not review in th
    - Check the repo's CLAUDE.md rules against the diff.
    - Skip style taste and renames unless a CLAUDE.md rule requires them.
    - Report each finding as: file and line, the problem, a concrete failure scenario, a severity. Return an empty list if nothing real is found. Do not pad.
-3. Tell the user which path ran (`code-review` or fallback) in one line.
+3. Tell the subagent to start its report with one line, `Path: code-review` or `Path: fallback`, whichever it really ran. Put that path in your Round 1 header.
 
 The subagent returns findings in the same shape as a paste. Continue at step 1.
 
@@ -38,11 +38,12 @@ The subagent returns findings in the same shape as a paste. Continue at step 1.
 1. **Split.** Break the findings into separate items. Number them F1, F2, and so on. Keep the reviewer's wording for each one.
 2. **Verify.** For each finding, open the cited file and line. Read the real code now. Do not rely on memory of what you wrote. If a finding gives a failure scenario, trace it through the code. Run it or run a test when you can.
 3. **Give a verdict.** Use one of the four verdicts below.
-4. **Report.** Show the verdict table before you change any code.
-5. **Apply.** Fix every APPLY finding. Do not touch the others.
+4. **Report.** Print the verdict table as its own message, in every round. Make no file change with any tool until it is shown. That includes Edit, Write, and any Bash command that writes files.
+5. **Apply.** First check that this round's table is in the conversation. If it is not, print it now. Then fix every APPLY finding. Do not touch the others. Do not stop for ASK findings. Keep going with the rest and carry the ASK items to the final report.
 6. **Check.** Run the tests, typecheck, or lint that the repo has. Report the real output.
-7. **Second pass (Review mode, or when the user asks).** Look at the new diff: only the changes made in step 5. Fixes add bugs too. Ask two questions: did a fix break something, and did verification show a real bug that nobody listed? Run a fresh-context review again on the fix diff only (same path as step 0). Judge the new findings with steps 1 to 6. Number them as the next round (R2-F1, R2-F2).
-8. **Stop.** Stop when a round has no APPLY finding, or after 3 rounds. If round 3 still has APPLY findings, list them and give them to the user. Do not loop past 3.
+7. **Next round (both modes, unless the user said not to re-review).** Fixes from round N are reviewed in round N+1. Look at the new diff: only the changes made in step 5. Fixes add bugs too. Ask two questions: did a fix break something, and did verification show a real bug that nobody listed? Run a fresh-context review again on the fix diff only (same path as step 0). Number its findings as the next round (R2-F1, R2-F2). Then run steps 1 to 6 on them. Step 4 applies in full: print this round's table before you fix anything.
+8. **Stop.** Stop only when a round has no APPLY finding, or after round 3. A round that applied fixes always gets a next round, until round 3. If round 3 still has APPLY findings, do not apply them. List them and give them to the user. Do not loop past 3.
+9. **Final report.** End every run with the final report below. Do not wait for answers to ASK items. List them and finish.
 
 Never re-raise a finding that already has a REJECT or SKIP verdict. Carry the verdict list into each new round and tell the reviewer subagent which items are already decided and why.
 
@@ -52,8 +53,10 @@ Never re-raise a finding that already has a REJECT or SKIP verdict. Carry the ve
 |---|---|---|
 | APPLY | The problem is real and the fix is worth its cost | Fix it |
 | REJECT | The reviewer is wrong. The code already handles it, or the scenario cannot happen | Do nothing. Give the proof |
-| SKIP | The point is true but not worth doing: style taste, tiny gain, large churn, out of scope | Do nothing. Say why |
-| ASK | You cannot decide without the user, for example a product choice or a trade-off | Ask the user |
+| SKIP | The point is true but not worth doing: style taste, tiny gain, large churn, out of scope | Do nothing. Say why. For churn, name the files and lines |
+| ASK | There are two or more sensible designs, no clear default, and the choice is hard to undo or visible to users | Do not stop. Leave it unchanged and list it in the final report with options and a recommendation |
+
+Give each finding one verdict. If a finding has parts that need different verdicts, split it into F5a and F5b. Do not invent labels such as "partial".
 
 A verdict needs evidence. "Looks fine" is not evidence. Quote the line (`file:line`), the test output, or the trace that proves it.
 
@@ -72,7 +75,63 @@ R2-F1  APPLY  src/cart.ts:45  Fix for F1 returns 0 for a missing total. Should t
 Round 2: 1 APPLY, 0 REJECT, 0 SKIP, 0 ASK
 ```
 
-End with one line for the whole run: rounds, total APPLY, REJECT, SKIP, ASK, and the final test result.
+Each Round line must match the rows of its own table.
+
+## Writing each reason
+
+Write each reason as one connected chain of at most 3 sentences: what is wrong, the proof, and what you did about it. Each sentence must follow from the one before. Join them with words such as "so", "because", "but", and "therefore". Do not list facts side by side.
+
+- Name the code in each sentence. Give `file:line` the first time.
+- Do not use "it", "this", or "the fix" unless the noun is in the same sentence.
+- Say what the problem causes, not only that it exists.
+- Put one issue in each row. Split a row that holds two issues.
+
+Before:
+```
+The status code is not checked. The regex does not handle CDATA. I could not fetch the feed, so I cannot confirm its format. The fix handles RSS either way.
+```
+
+After, as two rows:
+```
+F7a  APPLY  fetcher.py:23  The request never checks the HTTP status, so a 404 or 500 returns no stories and logs nothing. Added raise_for_status().
+F7b  APPLY  fetcher.py:40  The title regex skips CDATA, so such titles would arrive as raw markup. The feed host gave no reply from this machine, so the format is unverified, but the fix is harmless.
+```
+
+## Final report
+
+After the last round, print one final list of every finding from every round, with its outcome. Then the lists below it, only if they have items.
+
+```
+FIXED (3)
+F1     APPLY   src/cart.ts:42   Null total crashes checkout.
+F5     APPLY   src/cart.ts:60   Total ignores the discount.
+R2-F1  APPLY   src/cart.ts:45   Fix for F1 returned 0 for a missing total.
+
+NO CHANGE (2)
+F2     REJECT  src/api.ts:88    Validated at src/api.ts:61.
+F3     SKIP    src/utils.ts:12  Rename touches 14 files.
+
+STILL OPEN (2)
+F4     ASK     src/auth.ts:30   Needs your decision: session timeout change.
+R3-F1  APPLY   src/cart.ts:50   Not fixed: round limit reached.
+
+Verdicts: 4 APPLY, 1 REJECT, 1 SKIP, 1 ASK
+Outcome: 3 fixed, 2 no change, 2 open. 3 rounds. Tests: 14 passed.
+
+Needs your decision (the run did not wait for it)
+F4  A: keep the 30 minute timeout. B: raise it to 60. Recommended: A, because B changes login behavior for every user.
+
+Not applied (round limit)
+R3-F1  In src/cart.ts:50, change `return 0` to `throw`, because callers now handle the error. Run /second-look again to continue.
+
+Suggestions (out of scope, not done)
+F9  Add a retry for the Telegram call. Recommended: a simple retry with backoff, in one function.
+
+Unverified
+F7  Could not reach the feed host from this machine. Check it yourself.
+```
+
+Group the final list by outcome, with the count in each group header. FIXED holds APPLY rows that are done. NO CHANGE holds REJECT and SKIP rows. STILL OPEN holds ASK rows and APPLY rows that were not applied. Leave out an empty group. Each row keeps its verdict word, so the reader sees both the decision and the outcome. Details for STILL OPEN rows go in the lists below. Every count must match the rows. N-findings count too, and the totals cover all rounds. Print the final test result on the Outcome line.
 
 ## Rules for fair judgment
 
@@ -80,9 +139,16 @@ End with one line for the whole run: rounds, total APPLY, REJECT, SKIP, ASK, and
 - Do not agree to look polite. Do not reject to protect your own code. Both are failures.
 - Check that the reviewer saw the full picture. Many wrong findings come from a missing file or a missing caller.
 - Judge the cost of the fix as well as the truth of the finding. A true finding with a bad cost-to-gain ratio is SKIP.
-- Keep each fix small. Do not widen the scope while you fix a finding.
+- Fix the finding fully and no more. Do not refactor unrelated code.
 - If two findings conflict, say so. Do not apply both.
-- A real bug that the reviewer did not mention but you found while verifying: list it as a new finding (N1), with a verdict.
+- A real bug that the reviewer did not mention but you found while verifying: list it as a new finding (N1), with a verdict. It counts in the totals.
+- Stay inside the scope of the task. Fix what the code already promises or needs: broken behavior, and missing pieces that the diff itself points to, such as a button with no handler or a config value that nothing reads. Use the smallest change that makes it work. You may add code for that.
+- Finish what your fix touches. If a fix changes something that other code relies on, or that is copied elsewhere (a callback name, a function signature, a config key, a duplicated handler), update every place, or show proof that the other place is dead, with `file:line`. A gap your fix creates is part of the fix, so it never goes under Suggestions. If you cannot tell which copy is live, update both when the change is small. Otherwise list the gap under Unverified.
+- Do not build what nobody asked for: new features, new subsystems, wider hardening. If the finding is true, give it SKIP and list it under Suggestions in the final report, with a design you would recommend.
+- If an in-scope fix has more than one sensible design, pick the one you would recommend, apply it, and say why. Use ASK only when the choice is hard to undo or visible to users and you have no clear default.
+- "Needs your decision" holds ASK items only. An APPLY finding stopped by the round limit goes under "Not applied (round limit)", with the exact change. It is a to-do, not a question.
+- ASK is rare. If many findings are ASK, you are asking too much. Decide.
+- If you cannot check a finding (no network, no credentials, no access), do not REJECT or SKIP it for that reason. Write "unverified" in the reason, and list it under Unverified in the final report for the user to check.
 - Do not push, commit, or post PR comments unless the user asked. Fixes stay in the working tree.
 
 ## Red flags
@@ -97,7 +163,12 @@ End with one line for the whole run: rounds, total APPLY, REJECT, SKIP, ASK, and
 | "I will review the PR myself, it is quicker" | You are anchored on your own code. Use a fresh-context subagent |
 | "code-review is not installed, so skip the review" | Run the fallback deep review. The review still has to happen |
 | "The fixes are small, no second pass needed" | Small fixes break things too. Review the fix diff |
-| "One more round, just in case" | Stop at no APPLY or round 3. Later rounds mostly find style points |
+| "The other copy is probably dead, so I leave it" | Prove it is dead with `file:line`, or update it. A leftover gap goes under Unverified at the least, never Suggestions |
+| "I can build this too while I am here" | Out of scope. SKIP it and list it under Suggestions |
+| "I will ask, to be safe" | ASK is rare and never stops the run. If the choice is cheap to undo, pick a default |
+| "Skip it, the fix is big" | Name the files and lines in the reason. A big fix for a real bug is still APPLY |
+| "I cannot check it, so SKIP" | Write "unverified" and list it for the user |
+| "One more round, just in case" | Stop at no APPLY or round 3. Later rounds often find only style points |
 
 ## Reviewer side (optional, Paste mode)
 

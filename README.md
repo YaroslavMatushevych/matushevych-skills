@@ -55,7 +55,7 @@ Details: [`skills/crafting-presentations/SKILL.md`](skills/crafting-presentation
 
 ## second-look
 
-Reviews a PR, validates the findings, and fixes the valid ones in one skill. Point it at a PR, branch, or diff and it runs the review in a fresh-context subagent (`code-review` when installed, a deep fallback review when not), or paste findings from a separate `/code-review` session. Either way it checks each finding against the real code, gives a verdict (APPLY, REJECT, SKIP, ASK) with evidence, shows the table, fixes only the findings worth fixing, then re-reviews the fix diff, up to 3 rounds. Auto-invokes on "second look", "review and fix", or "review then validate"; `/second-look` always works. Not yet pressure-tested with subagents.
+Reviews a PR, validates the findings, and fixes the valid ones in one skill. Point it at a PR, branch, or diff and it runs the review in a fresh-context subagent (`code-review` when installed, a deep fallback review when not), or paste findings from a separate `/code-review` session. Either way it checks each finding against the real code, gives a verdict (APPLY, REJECT, SKIP, ASK) with evidence, shows the table, fixes only the findings worth fixing, then re-reviews the fix diff, up to 3 rounds. It does not stop to ask: open questions go in a final list with a recommendation, and every run ends with a list of all verdicts. Auto-invokes on "second look", "review and fix", or "review then validate"; `/second-look` always works. Not yet pressure-tested with subagents.
 
 Details: [`skills/second-look/SKILL.md`](skills/second-look/SKILL.md).
 
